@@ -1,2 +1,13 @@
-# todo/plan centralizzati in ~/.local/share/todo
-PLAN.md
+# Gradle
+.gradle/
+build/
+
+# Android / IDE
+local.properties
+.idea/
+*.iml
+captures/
+.kotlin/
+
+# OS
+.DS_Store

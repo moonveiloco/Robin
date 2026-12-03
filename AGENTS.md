@@ -1,58 +1,55 @@
 # AGENTS.md
 
-## Repo state: design docs only, no code yet
+## Repo state: Android project (Kotlin, Android-first/only)
 
-This repository currently contains **specifications, not implementation**. There is no
-`server/` or `app/` directory yet — the codebase is planned but not started. Do not
-hunt for code; the source of truth is the markdown.
+Robin is a privacy-first visual journal / contextual assistant for Android. The
+implementation follows **PLAN.md** (development pipeline, Gruppo A = MVP phases 0–8,
+strict order). SPECS.md v3.0 is the source of truth for *semantics*, with the
+paired-device/desktop subsystems marked **[FROZEN]** (§3, §4, §5.3, §5.5, §6, §8 —
+reference design only, PLAN.md Gruppo C). OLD_SPECS.md is superseded, reference only.
 
-## File roles
+## Phase gate rule (user-mandated)
 
-- `SPECS.md` — **authoritative spec (v2.1)**. Read this first. Single source of truth for
-  schema (§5), API (§4), desktop server (§6), phone client (§7), folder structure (§11:
-  monorepo layout, §6.1: `server/robin/` package layout). Top of file has a revision
-  history header — **update it whenever the spec's semantics change**.
-- `PLAN.md` — implementation plan. Phases 0–11 with per-phase `Implement`/`Test` lists and
-  a dependency graph (line 556). Phases are strictly ordered; Phase 3 (pure sync logic)
-  is a prerequisite for both Phase 4 (server sync API) and Phase 8 (phone mirror).
-- `OLD_SPECS.md` — **superseded, reference only.** It describes the abandoned Tauri/Rust
-  desktop. The current desktop stack is **Python 3.12+ / FastAPI**, never Rust. Do not
-  implement from OLD_SPECS.md.
-- `Architecture.svg` — architecture diagram.
+The **Test list of each phase must be implemented and green before the next phase
+starts** (PLAN.md §3/§8). Do not skip ahead.
 
-## Critical: working tree vs committed SPECS.md
+## Stack
 
-`SPECS.md` in the working tree is the **uncommitted v2.1 rewrite** (Python/FastAPI,
-revision-history header). The committed version (only commit: `c1b4525`) is the older
-Tauri/Rust-era spec. Always read the file, never `git show HEAD:SPECS.md`.
+- Kotlin 2.5, Jetpack Compose (Material 3), single-activity + Navigation Compose
+- Room + SQLCipher (mandatory at rest), key held in Android Keystore
+- Koin DI, kotlinx.serialization, kotlinx-datetime
+- Tests: JUnit Jupiter + kotest (property-based), Robolectric, Compose UI test
+- Lint: ktlint + detekt (`config/detekt/detekt.yml`)
+- Gradle (JDK 21), version catalog in `gradle/libs.versions.toml`
 
-## Planned stack & conventions (from PLAN.md "Guiding principles")
+## Commands
 
-- Python 3.12+, `uv` for venv/deps. Dev deps: `pytest`, `pytest-asyncio`, `hypothesis`,
-  `ruff`, `mypy`. Kotlin 2.x, Compose, Room, SQLCipher, `./gradlew`.
-- Planned commands (once code lands):
-  - `cd server && uv sync && uv run uvicorn robin.main:app`
-  - `cd server && uv run pytest` · `uv run ruff check .` · `uv run mypy robin`
-  - `cd app && ./gradlew assembleDebug`
-  - CI (`.github/workflows/ci.yml`, planned): matrix Python 3.12 + JDK 21; jobs
-    `server-lint`, `server-test`, `app-build`.
-- `server/robin/protocol.py` is the **single source of truth** for `PROTOCOL_VERSION` /
-  `SCHEMA_VERSION` (both `"2.0"`), mirrored by `app/.../protocol/Protocol.kt`. Keep in sync.
+- `./gradlew assembleDebug`
+- `./gradlew test` (JVM unit + property tests)
+- `./gradlew connectedDebugAndroidTest` (instrumented, device/emulator)
+- `./gradlew ktlintCheck detekt`
 
-## Architecture invariants (what an implementation must not violate)
+## Module map
 
-- **Local network only, no cloud.** Phone APK has **no `INTERNET` permission**.
-- **Symmetric data**: phone (Room + SQLCipher) and desktop (SQLite via SQLAlchemy 2.0 +
-  aiosqlite) hold identical copies of the same schema.
-- **Conflict resolution is vector-clock based, never wall-clock.** Tie-break = `MAIN_DEVICE`
-  authority. Collection membership uses a CRDT OR-Set (`entry_collection_xref`, append-only
-  tombstones). Entries are never deleted — they lose collection membership instead (§10.7).
-- **Sync/merge/nudge logic must be pure functions** (no I/O), property-tested with
-  `hypothesis`; HTTP/DB layers are thin adapters. Server (Python) and phone (Kotlin)
-  intentionally duplicate this logic; both carry mirror test suites.
-- **Desktop SQLCipher is mandatory**; `--insecure-no-encryption` exists for headless CI only
-  and must log a loud warning (§10.3).
-- API auth: `X-Robin-Pairing-Token` on all `/api/v1/*` **except** `/ping`. Port 9876,
-  `/ping` exempt, sync batching `max_entries=50` (default), screenshots JPEG q80 max 1280px,
-  phone trigger = long-press power button overlay. Nudge, smart filing, TLS, backup,
-  multi-device are explicitly post-MVP.
+- `:core:model` — pure JVM. `Protocol.kt` = single source of truth for
+  `PROTOCOL_VERSION` / `SCHEMA_VERSION` (both `"2.0"`).
+- `:core:sync` — pure JVM. VectorClock, OrSet (CRDT OR-Set), Merge primitives
+  + kotest property suites.
+- `:core:data` — Room + SQLCipher, DAOs, repositories.
+- `:core:capture` — screenshot/ingestion pipeline.
+- `:app` — Compose UI, overlay, services. Package root: `com.contextos.app`.
+
+## Architecture invariants (do not violate)
+
+- Phone APK has **no `INTERNET` permission**. No cloud, no telemetry. (STT model
+  distribution is Gruppo B: bundled or SAF-import only — never a download.)
+- Conflict resolution is **vector-clock based, never wall-clock**. Tie-break =
+  MAIN_DEVICE authority. Entries are never deleted; collection membership is a
+  CRDT OR-Set (`entry_collection_xref`, tombstones only, no DELETE).
+- Repositories enforce `vc_bump` atomically on every entries/notes write.
+- **SQLCipher is mandatory**; `robin.debug.insecure_no_encryption` exists for
+  CI/emulator only and logs a loud warning.
+- `:core:model` and `:core:sync` must not import `android.*`.
+- Sync/merge logic is pure functions, property-tested; DB/HTTP layers are thin
+  adapters. The wire protocol (§4, frozen) remains the reference for any future
+  Gruppo C revival.

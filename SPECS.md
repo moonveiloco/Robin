@@ -2,7 +2,15 @@
 # Robin — Privacy-First Contextual AI Assistant (Phone + Desktop)
 #
 # Revision history:
-#   v2.1 (this revision) — schema/sync hardening:
+#   v3.0 (this revision) — scope pivot: Android-first/only in Kotlin (see PLAN.md §0, D1–D6):
+#     - §3, §4, §5.3, §5.5, §6, §8 marked [FROZEN — paired-device/desktop subsystems are
+#       out of the Android-first/only MVP; kept as the reference design (PLAN.md Gruppo C)]
+#     - protocol/schema single source of truth moved to Kotlin: core/model/Protocol.kt
+#       (was server/robin/protocol.py)
+#     - §7.1: Whisper STT model-download exception REMOVED (STT is PLAN.md Fase 9,
+#       Gruppo B: bundled model or SAF import — the no-INTERNET invariant is absolute)
+#     - §11: monorepo layout replaced by the Gradle Android project (app/, core/*)
+#   v2.1 — schema/sync hardening:
 #     - audit_log: UUID id + origin_device (was AUTOINCREMENT, collision-prone)
 #     - tool_calls: documented as create-only + phone-only forward mutation
 #     - notes: added version_vector + sync_state + ownership map (was missing)
@@ -24,6 +32,10 @@
 ---
 
 ## 1. Project Vision
+
+> **v3.0 scope:** Robin is **Android-first/only** — the phone app is the product (PLAN.md,
+> Gruppo A). Everything below that assumes a paired desktop is the **frozen** reference
+> design (PLAN.md, Gruppo C), kept for a possible future revival.
 
 Robin is a **paired-device** privacy-first contextual AI assistant:
 
@@ -109,6 +121,8 @@ connection.
 
 ## 3. Connection & Discovery
 
+> **[FROZEN — v3.0]** Paired-device subsystem (PLAN.md, Gruppo C). Reference design only.
+
 Three mutually compatible methods. The phone stores the server's address after first
 pairing and reconnects automatically on future connections.
 
@@ -162,6 +176,9 @@ or manual "Sync now" button).
 ---
 
 ## 4. API Protocol
+
+> **[FROZEN — v3.0]** Paired-device wire protocol (PLAN.md, Gruppo C). Reference design
+> only; `PROTOCOL_VERSION` / `SCHEMA_VERSION` now live in `core/model/Protocol.kt`.
 
 All endpoints are served by the Desktop Python server on a configurable port (default
 `9876`). The protocol version is defined **once** in `server/robin/protocol.py` as
@@ -572,6 +589,9 @@ dependency on cross-device clock skew.
 
 ### 5.3 Sync Flow Detail
 
+> **[FROZEN — v3.0]** Sync transport flow (PLAN.md, Gruppo C). The per-row semantics in
+> §5.0–§5.4 REMAIN ACTIVE (schema columns, vector clocks, OR-Set, vc_bump).
+
 ```
 1. Phone connects (USB-dev / WiFi)
          │
@@ -659,6 +679,10 @@ symmetrically with `version_vector.desktop`. Missing a bump silently = lost upda
 so the Repository layer must enforce it, not the caller.
 
 **Collections (MAIN_DEVICE override):**
+
+> v3.0 note: this rule leans on cross-device wall-clock `last_modified`, inconsistent with
+> the vector-clock doctrine of §5.1. Flagged in PLAN.md §0 — resolve only if the Gruppo C
+> transport is ever revived.
 If `MAIN_DEVICE=PC`, the desktop version of any collection with
 `last_modified > phone.last_modified` overwrites the phone version completely. The phone
 detects this during sync processing and replaces its local copy.
@@ -672,6 +696,9 @@ No conflicts possible by construction.
 Immutable. No merge needed. Both sides append unique rows.
 
 ### 5.5 Concurrency Control
+
+> **[FROZEN — v3.0]** Multi-path concurrency assumes the sync/inference subsystems
+> (PLAN.md, Gruppo C). The CAS pattern itself is implemented locally from PLAN.md Fase 3.
 
 Multiple paths can touch the same entry simultaneously:
 - Sync cycle processing the entry
@@ -692,6 +719,11 @@ Rules:
 ---
 
 ## 6. Desktop Server (Python / FastAPI)
+
+> **[FROZEN — v3.0]** The Python desktop is abandoned (PLAN.md D1: all-Kotlin or nothing).
+> This section is historical reference. A future desktop, if any, would be Kotlin
+> (KMP/Ktor or Compose Desktop) reusing `core/model` + `core/sync` (PLAN.md, Gruppo C).
+> Do NOT implement from this section.
 
 ### 6.1 Component Map
 
@@ -1325,9 +1357,10 @@ When Guest Mode is active for a session:
 - Screenshots stored in app-private directory, not in MediaStore by default (opt-in available)
 
 **Data in transit:**
-- No network calls (app has no internet permission in manifest)
-- Exception: Whisper STT model download (first run) — HTTPS with SHA-256 hash verification.
-  If mismatch: retry once, then show error
+- No network calls — the app has NO internet permission in the manifest (v3.0: absolute)
+- v3.0: the former "Whisper STT model download (first run)" exception is REMOVED —
+  STT is PLAN.md Fase 9 (Gruppo B): the model is bundled in the APK or imported via SAF,
+  never downloaded over the network
 
 **Inter-process communication:**
 - `VoiceInteractionService` communicates with the main app process via AIDL (not implicit broadcasts)
@@ -1439,6 +1472,9 @@ inference_state = ERROR_PERMANENT  (desktop failed after retries)
 ---
 
 ## 8. Nudge System
+
+> **[FROZEN — v3.0]** Nudge assumes the desktop scheduler (PLAN.md, Gruppo C). A possible
+> local (WorkManager) variant is noted in PLAN.md Fase 10, outside MVP scope.
 
 ### 8.1 Architecture
 
@@ -1669,104 +1705,26 @@ simply lose their collection membership. The entry remains visible in the Journa
 
 ---
 
-## 11. Folder Structure (Monorepo)
+## 11. Folder Structure (Gradle Android project)
+
+Replaced in v3.0 (Android-first/only — see PLAN.md §0, D1/D6). Current layout:
 
 ```
-Robin/
-├── app/                           # Android app
-│   ├── src/main/
-│   │   ├── AndroidManifest.xml
-│   │   ├── kotlin/com/contextos/app/
-│   │   │   ├── assistant/
-│   │   │   │   ├── RobinVoiceInteractionService.kt
-│   │   │   │   ├── RobinVoiceInteractionSession.kt
-│   │   │   │   └── RobinVoiceInteractionSessionService.kt
-│   │   │   ├── inference/
-│   │   │   │   ├── ToolCallParser.kt
-│   │   │   │   ├── ToolCallValidator.kt
-│   │   │   │   ├── ToolExecutor.kt
-│   │   │   │   └── SmartFilingEngine.kt
-│   │   │   ├── data/
-│   │   │   │   ├── db/
-│   │   │   │   │   ├── ContextDatabase.kt       # Room schema + version
-│   │   │   │   │   ├── dao/
-│   │   │   │   │   └── entity/
-│   │   │   │   └── repository/
-│   │   │   │       ├── EntryRepository.kt
-│   │   │   │       ├── CollectionRepository.kt
-│   │   │   │       ├── NoteRepository.kt
-│   │   │   │       └── SettingsRepository.kt
-│   │   │   ├── sync/                  # Sync engine
-│   │   │   │   ├── SyncEngine.kt
-│   │   │   │   ├── SyncState.kt
-│   │   │   │   ├── SyncAdapter.kt
-│   │   │   │   ├── ConflictResolver.kt
-│   │   │   │   └── VectorClock.kt
-│   │   │   ├── network/               # Connection management
-│   │   │   │   ├── NetworkClient.kt
-│   │   │   │   ├── ConnectionManager.kt
-│   │   │   │   ├── UsbConnection.kt   # dev-only
-│   │   │   │   ├── MdnsDiscovery.kt
-│   │   │   │   └── QrPairingActivity.kt
-│   │   │   ├── crdt/
-│   │   │   │   └── OrSet.kt
-│   │   │   ├── nudge/
-│   │   │   │   └── NudgeNotificationManager.kt
-│   │   │   ├── ui/
-│   │   │   │   ├── overlay/
-│   │   │   │   │   ├── AssistantOverlay.kt
-│   │   │   │   │   └── ImageCropManager.kt
-│   │   │   │   ├── journal/
-│   │   │   │   │   ├── JournalScreen.kt
-│   │   │   │   │   └── EntryDetailScreen.kt
-│   │   │   │   ├── collections/
-│   │   │   │   │   ├── CollectionsScreen.kt
-│   │   │   │   └── CollectionDetailScreen.kt
-│   │   │   │   ├── notes/
-│   │   │   │   │   └── NotesScreen.kt
-│   │   │   │   ├── settings/
-│   │   │   │   │   ├── SettingsScreen.kt
-│   │   │   │   │   ├── ModelSettingsScreen.kt
-│   │   │   │   │   ├── NudgeSettingsScreen.kt
-│   │   │   │   │   └── AudioSettingsScreen.kt
-│   │   │   │   └── audit/
-│   │   │   │       └── AuditLogScreen.kt
-│   │   │   ├── security/
-│   │   │   │   ├── CryptoManager.kt
-│   │   │   │   ├── ExportManager.kt
-│   │   │   │   ├── ImportManager.kt
-│   │   │   │   └── InputSanitizer.kt
-│   │   │   ├── audio/
-│   │   │   │   ├── AudioRecorder.kt
-│   │   │   │   ├── AudioPlayer.kt
-│   │   │   │   └── AudioStorageManager.kt
-│   │   │   ├── inference_state_manager/
-│   │   │   │   └── InferenceStateManager.kt
-│   │   │   ├── protocol/
-│   │   │   │   └── Protocol.kt          # PROTOCOL_VERSION = "2.0" (mirrors server)
-│   │   │   └── di/
-│   │   │       └── AppModule.kt
-│   │   └── res/
-│   │       ├── xml/
-│   │       │   └── interaction_service.xml
-│   │       └── values/
-│   │           └── strings.xml
-│   └── src/main/cpp/                # Native JNI code (Whisper STT on-device only)
-│       ├── CMakeLists.txt
-│       ├── whisper-engine.cpp       # JNI bridge to whisper.cpp
-│       ├── whisper-engine.h
-│       └── libs/
-│           └── libwhisper.a         # whisper.cpp static library
-├── server/                          # Desktop Python server + Web UI
-│   ├── robin/                       # Python package (see §6.1)
-│   ├── web/                         # SPA served by FastAPI on /ui
-│   ├── alembic.ini
-│   ├── pyproject.toml
-│   ├── tests/
-│   └── README.md
-├── SPECS.md                         # ← This file
-└── README.md
+robin/                            # repo root = Gradle project
+├── settings.gradle.kts            # modules: :app, :core:model, :core:sync, :core:data, :core:capture
+├── gradle/libs.versions.toml      # version catalog
+├── app/                           # Compose UI, overlay, services (package com.contextos.app)
+├── core/
+│   ├── model/                     # PURE JVM: Protocol.kt (single source of truth), enums, DTOs
+│   ├── sync/                      # PURE JVM: VectorClock, OrSet (CRDT), Merge primitives
+│   ├── data/                      # Room + SQLCipher, DAOs, repositories (vc_bump policy)
+│   └── capture/                   # screenshot/ingestion pipeline
+├── .github/workflows/ci.yml
+└── docs: SPECS.md, PLAN.md, OLD_SPECS.md, Architecture.svg
 ```
+
+The former `server/` + `web/` (Python/FastAPI desktop) layout is frozen with §6; it is
+preserved in git history (commit 188fb1a).
 
 ---
 
