@@ -44,15 +44,15 @@ fondo sezione.
 |---|---|---|
 | Linguaggio | Kotlin 2.x | unico linguaggio del repo |
 | UI | Jetpack Compose + Material 3; single-activity + Navigation Compose | |
-| DB | Room 2.7+ | schema §5.0/§5.1; KMP-ready se il Gruppo C torna |
+| DB | Room 2.8+ | schema §5.0/§5.1; KMP-ready se il Gruppo C torna |
 | Encryption | SQLCipher for Android (`net.zetetic:sqlcipher-android`) + `SupportOpenHelperFactory` | chiave da Android Keystore (StrongBox se disponibile); flag `robin.debug.insecure_no_encryption` SOLO per CI/emulator con warning forte (spec §10.3) |
 | DI | Koin | leggero, KMP-friendly |
 | Serializzazione | kotlinx.serialization | `version_vector` + DTO wire (Gruppo C) |
 | Date | kotlinx-datetime | wall-clock solo display (§5.1) |
 | Test | JUnit 5 + kotest (property), Robolectric, Compose UI test, Turbine | property test = gate permanente |
 | Lint/format | ktlint + detekt | |
-| Build | Gradle version catalog, AGP 8.x, JDK 21 | |
-| CI | GitHub Actions: `build` / `unit` / `lint` (+ `instrumented` da Fase 3, API 30+ managed device) | |
+| Build | Gradle 9.9 (wrapper), AGP 9.5 (built-in Kotlin), JDK 21 pinato in `mise.toml` | compileSdk 37.2 · minSdk 30 · targetSdk 36 |
+| CI | GitHub Actions: `build` / `unit` / `lint` (+ `instrumented` da Fase 3, API 30+ managed device) | workflow pronto in `.github/workflows/ci.yml`; senza remote il gate è locale |
 
 ---
 
@@ -63,9 +63,9 @@ robin/                            # repo root = progetto Gradle
 ├── settings.gradle.kts
 ├── app/                          # Compose UI, overlay, services, DI wiring
 ├── core/
-│   ├── model/                    # PURE Kotlin: Protocol.kt, entità, enum
+│   ├── model/                    # PURE Kotlin: Protocol.kt, enum, tipi di dominio (VersionVector)
 │   ├── sync/                     # PURE Kotlin: VectorClock, OrSet, primitive merge
-│   ├── data/                     # Room+SQLCipher, DAO, repository (vc_bump qui)
+│   ├── data/                     # entità Room, DAO, repository (vc_bump qui), SQLCipher
 │   └── capture/                   # screenshot/immagini: compressione q80/1280px, storage
 ├── .github/workflows/ci.yml
 └── (docs: SPECS.md, PLAN.md, Architecture.svg, ...)
@@ -85,7 +85,7 @@ Regole:
 **Gate tra fasi (regola utente):** una fase è completata solo quando la sua lista **Test è
 implementata e verde** (localmente o in CI). La fase successiva **non inizia** prima.
 
-### Fase 0 — Igiene repo + scaffold + CI `[ ]`
+### Fase 0 — Igiene repo + scaffold + CI `[x]`
 Implement:
 - Committare lo stato attuale così com'è (SPECS.md v2.1, OLD_SPECS.md, AGENTS.md) — storia
   pulita prima del pivot.
@@ -102,10 +102,14 @@ Test:
 
 DoD: repo pulito, pipeline CI attiva.
 
+> **Fatto** (commit `832c8bb`). Build locale verde: `assembleDebug`, `ktlintCheck` (anche
+> script di root), `detekt`, `test`. Nessun remote git: il workflow CI è pronto ma inattivo,
+> il gate è la verifica locale.
+
 ### Fase 1 — Protocollo & schema `[ ]`
 Implement:
 - `core/model/Protocol.kt`: `PROTOCOL_VERSION="2.0"`, `SCHEMA_VERSION="2.0"` (single source, D6).
-- Entità Room per le 9 tabelle (§5.0.x **+ colonne sync §5.1**; `version_vector` su
+- Entità Room (in `core/data`) per le 9 tabelle (§5.0.x **+ colonne sync §5.1**; `version_vector` su
   entries/notes; PK composta `(entry_id, collection_id, assigned_by)` per l'xref).
 - Enum: `InferenceState`, `SyncState`, `FiledBy`, `OriginDevice` + TypeConverter.
 - Room `exportSchema = true` → JSON in repo per review.
