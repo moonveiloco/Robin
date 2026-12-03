@@ -1,57 +1,57 @@
 # Robin
 
-Robin è un giornale visuale privacy-first per Android. L'idea: catturare il contesto di ciò
-che si sta guardando tramite un overlay, richiamato tenendo premuto il tasto di accensione, e
-tenere tutto sul telefono. Nessun cloud, nessun permesso `INTERNET`.
+Robin is a privacy-first visual journal for Android. The idea: capture the context of
+whatever is on screen through an overlay, invoked by holding the power button, and keep
+everything on the phone. No cloud, no `INTERNET` permission.
 
-> **Stato:** sviluppo iniziale. Il repository contiene il progetto Gradle e lo schema del
-> database, non un'app utilizzabile. La pipeline completa è in [PLAN.md](PLAN.md).
+> **Status:** early development. The repository contains the Gradle project and the
+> database schema, not a usable app yet. The full pipeline is in [PLAN.md](PLAN.md).
 
-## Cosa è previsto
+## What is planned
 
-- **Cattura**: overlay con screenshot, ritaglio, testo e scelta della collezione.
-- **Giornale**: entry, collezioni, note e ricerca, con tutti i dati sul dispositivo.
-- **AI sul dispositivo**: un layer aggiunto in seguito. Ogni funzione di cattura funziona anche senza.
+- **Capture**: overlay with screenshot, crop, text and collection picker.
+- **Journal**: entries, collections, notes and search, with all data on the device.
+- **On-device AI**: a layer added later. Every capture feature works without it.
 
-## Documenti
+## Documents
 
-| File | Contenuto |
+| File | Contents |
 |---|---|
-| [`PLAN.md`](PLAN.md) | Pipeline di sviluppo: fasi, test e criteri di completamento |
-| [`SPECS.md`](SPECS.md) | Specifica (v3.0): schema dei dati, semantica di sync, sicurezza. Le sezioni sul desktop sono congelate |
-| [`AGENTS.md`](AGENTS.md) | Istruzioni per gli agenti di coding: comandi, moduli, invarianti |
-| `OLD_SPECS.md` | Vecchia specifica (Tauri/Rust), tenuta solo come riferimento |
+| [`PLAN.md`](PLAN.md) | Development pipeline: phases, tests and completion criteria (in Italian) |
+| [`SPECS.md`](SPECS.md) | Specification (v3.0): data schema, sync semantics, security. Desktop sections are frozen |
+| [`AGENTS.md`](AGENTS.md) | Instructions for coding agents: commands, modules, invariants |
+| `OLD_SPECS.md` | Previous specification (Tauri/Rust), kept for reference only |
 
 ## Stack
 
-Kotlin, Jetpack Compose, Room e Gradle con AGP 9 (Kotlin integrato). I test usano JUnit e
-kotest; stile e analisi statica con ktlint e detekt.
+Kotlin, Jetpack Compose, Room, and Gradle with AGP 9 (built-in Kotlin). Tests use JUnit and
+kotest; style and static analysis use ktlint and detekt.
 
-## Struttura
+## Layout
 
 ```
-app/            UI Compose, overlay, servizi
-core/model      versione di protocollo, enum, tipi di dominio (Kotlin puro)
-core/sync       vector clock, OR-Set, primitive di merge (Kotlin puro)
-core/data       Room: entità, DAO, repository
-core/capture    pipeline di screenshot e immagini
+app/            Compose UI, overlay, services
+core/model      protocol version, enums, domain types (pure Kotlin)
+core/sync       vector clock, OR-Set, merge primitives (pure Kotlin)
+core/data       Room: entities, DAOs, repositories
+core/capture    screenshot and image pipeline
 ```
 
-## Build
+## Building
 
-Servono il JDK 21 (la versione è fissata in `mise.toml`) e un Android SDK con la piattaforma
-37.2, che AGP scarica da solo se manca. Se l'SDK non è in `~/Android/Sdk`, crea un file
-`local.properties` con `sdk.dir=<percorso dell'SDK>`.
+You need JDK 21 (the version is pinned in `mise.toml`) and an Android SDK with platform
+37.2, which AGP downloads by itself if missing. If the SDK is not in `~/Android/Sdk`, create
+a `local.properties` file with `sdk.dir=<path to the SDK>`.
 
 ```bash
-./gradlew assembleDebug          # APK di debug
-./gradlew test                   # test JVM e property test
-./gradlew ktlintCheck detekt     # stile e analisi statica
+./gradlew assembleDebug          # debug APK
+./gradlew test                   # JVM and property tests
+./gradlew ktlintCheck detekt     # style and static analysis
 ```
 
-## Invarianti di design
+## Design invariants
 
-- Il manifest non dichiara mai il permesso `INTERNET`.
-- Il database è cifrato con SQLCipher e la chiave resta nel Keystore di Android.
-- Le entry non vengono mai cancellate: perdono solo l'appartenenza a una collezione.
-- L'ordine delle modifiche lo decidono i vector clock, mai l'orologio di sistema.
+- The manifest never declares the `INTERNET` permission.
+- The database is encrypted with SQLCipher and the key never leaves the Android Keystore.
+- Entries are never deleted: they only lose their collection membership.
+- Vector clocks decide the order of changes, never the system clock.
