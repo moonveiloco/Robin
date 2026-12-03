@@ -10,6 +10,8 @@
 #     - §7.1: Whisper STT model-download exception REMOVED (STT is PLAN.md Fase 9,
 #       Gruppo B: bundled model or SAF import — the no-INTERNET invariant is absolute)
 #     - §11: monorepo layout replaced by the Gradle Android project (app/, core/*)
+#     - §7.1 Settings + §5.0.8: new "Developer Logs" option (record a redacted in-app
+#       diagnostic log, export via SAF; app_settings.developer_logs_enabled, default false)
 #   v2.1 — schema/sync hardening:
 #     - audit_log: UUID id + origin_device (was AUTOINCREMENT, collision-prone)
 #     - tool_calls: documented as create-only + phone-only forward mutation
@@ -549,6 +551,7 @@ CREATE TABLE app_settings (
 | `export_include_audio` | Bool | `true` | Include audio files in encrypted export |
 | `nudge_master_enabled` | Bool | `false` | Master toggle for all nudge jobs |
 | `telemetry_enabled` | Bool | `false` | Crash reporting — always false by default |
+| `developer_logs_enabled` | Bool | `false` | **v3.0:** record the in-app diagnostic log (redacted) for export via Settings → Developer |
 
 ### 5.1 Sync State (per-row metadata)
 
@@ -1215,6 +1218,10 @@ Voice input via microphone icon records 16kHz mono WAV, processed through Whispe
 - Smart Filing placeholder **[RESERVED — post-MVP]**, Nudge placeholder
 - Privacy: guest mode default, screenshot storage location
 - Audit Log link (read-only)
+- Developer (v3.0): **Developer Logs** — toggle to record an in-app diagnostic log
+  (redacted: never entry content, never keys), minimal viewer, export via SAF
+  (`ACTION_CREATE_DOCUMENT`, no permissions) or share intent. Default OFF
+  (`app_settings.developer_logs_enabled`)
 
 **Audit Log Screen:** chronological list, filter by event type, read-only.
 

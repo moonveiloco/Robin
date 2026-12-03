@@ -160,11 +160,25 @@ Implement:
   restano e finiscono in "Uncategorized" (§10.7).
 - `NotesScreen`; `SettingsScreen` (capture defaults, guest mode, storage; placeholder
   `[RESERVED]` per smart filing/nudge); `AuditLogScreen`.
+- **Developer Logs** (voce in Settings, sezione "Sviluppatore"):
+  - toggle "Registra log" (default OFF, `app_settings.developer_logs_enabled`);
+  - `diagnostics/Logger.kt`: classi pure (ring buffer in memoria + file sink ruotato e
+    limitato in dimensione, in storage privato), redazione centrale;
+  - **privacy dei log**: mai contenuto delle entry (testo utente, transcript, dati delle
+    screenshot), mai passphrase/chiavi SQLCipher — solo eventi, stati, errori;
+  - viewer minimale (ultime N righe) + pulsante **Esporta**: file via SAF
+    (`ACTION_CREATE_DOCUMENT`, nessun permesso aggiuntivo) oppure share intent con
+    FileProvider;
+  - disponibile da subito per i test su dispositivo delle Fasi 5–6 (overlay, Assistant,
+    Accessibility).
 - Koin wiring; Flow → UI state.
 
 Test:
 - Compose UI test dei flussi principali (con dati seed/debug).
 - Robolectric per ViewModel.
+- Logger: ring buffer, rotazione e limite di dimensione (unit JVM); redazione dei campi
+  sensibili (unit); il file esportato non contiene contenuto delle entry (unit sul formatter);
+  toggle OFF → nessuna riga scritta su file.
 
 DoD: l'app è un giornale completo e usabile ancora prima della cattura (dati inseriti a mano).
 
