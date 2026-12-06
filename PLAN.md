@@ -9,6 +9,44 @@
 
 ---
 
+## D7 — Decisione differita (2026-12-06): provider di inferenza self-hosted in LAN
+
+**Scenario:** un utente ha hardware proprio (server in LAN con GPU — llama.cpp, Ollama,
+LM Studio e simili) e vuole usarlo per l'inferenza. Non è un cloud provider di terzi:
+nessun dato lascia l'hardware dell'utente. **Non è** lo scongelamento del Gruppo C:
+solo inferenza (una entry per richiesta), niente sync/pairing/trasporto del journal.
+
+**Stato:** differita. Non fa parte dell'MVP (Gruppo A — R6, scope creep) e non blocca il
+Gruppo B. Da ragionare in un **branch dedicato con un mini-ADR** quando il journal
+funziona (post-Fase 8, insieme o prima del Gruppo B). Il terreno è già backend-agnostic
+per costruzione: Fase 3 CAS sulla macchina a stati, Fase 10 engine a interfaccia — un
+futuro `LocalNetworkEngine` è solo una seconda implementazione, schema intatto, fallback
+a `SKIPPED` se il server è irraggiungibile.
+
+**Il punto tecnico decisivo:** `android.permission.INTERNET` serve per *qualsiasi*
+traffico di rete, anche verso un server a 2 metri in LAN. La scelta reale è come (se)
+rilassare l'invariante no-INTERNET di §7.1:
+
+| Opzione | Pro | Contro |
+|---|---|---|
+| APK unico con `INTERNET` + opt-in esplicito | semplicità, un solo binario | invariante cambiata per tutti |
+| Flavor `network` separato (default senza permesso) | **invariante intatta di default**, chi vuole il server sideloada l'altro APK | due binari da mantenere |
+| Esclusione (solo Gruppo B on-device) | zero ambiguità | lo scenario resta fuori |
+
+**Agenda del mini-ADR (nel branch dedicato):**
+1. Distribuzione: APK unico opt-in vs flavor `network` separato.
+2. Sicurezza in LAN: HTTP in chiaro + token vs TLS self-signed importato vs mTLS
+   (il §12.7 congelato torna utile qui).
+3. Cleartext policy: `networkSecurityConfig` limitata all'host configurato dall'utente.
+4. Contratto endpoint: OpenAI-compatible (llama.cpp/Ollama/LM Studio parlano già quella,
+   zero codice server) vs riattivare il protocollo §4 (più controllo, più costo).
+5. Audit: loggare solo il provider usato (on-device / local-server), mai il contenuto.
+
+Promesse che restano in piedi qualunque sia l'esito: *no cloud di terzi, no telemetria*
+e §1 — ogni funzione di cattura funziona offline (l'inferenza è opzionale a monte).
+
+---
+
 ## 0. Decisioni di fondo (2026-12-03)
 
 Queste decisioni ridefiniscono lo scope di SPECS.md v2.1. Quando si passa all'implementazione,
@@ -291,6 +329,10 @@ DoD: APK firmato installabile; CI produce l'artifact. **MVP DONE.**
   SKIPPED/ERROR.
 - Nudge: fuori scope finché non c'è un secondo device (opzionale: rielaborarlo come
   WorkManager locale).
+- **Provider self-hosted in LAN (D7, differito)**: non in questa fase. L'engine resta
+  backend-agnostic (interfaccia + `OnDeviceEngine`): un eventuale `LocalNetworkEngine` si
+  aggancia dopo senza toccare lo schema, con fallback a `SKIPPED` se irraggiungibile.
+  Decisione + mini-ADR in branch dedicato post-MVP — agenda in **D7**, in testa al piano.
 
 ---
 
