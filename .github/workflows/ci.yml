@@ -4,6 +4,12 @@ on:
   push:
   pull_request:
 
+concurrency:
+  # push and pull_request on the same branch would otherwise run twice in
+  # parallel and race each other into repository rate limits (HTTP 429).
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,7 +20,12 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
-      - uses: android-actions/setup-android@v3
+      # The runner's cmdline-tools 16.0 break android-actions/setup-android@v3
+      # ("wrong version in preinstalled sdkmanager"), and licenses are no longer
+      # pre-accepted. Accept them explicitly instead; AGP then auto-downloads
+      # missing platforms from dl.google.com.
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
       - run: ./gradlew :app:assembleDebug
 
   unit:
@@ -26,6 +37,8 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
       - run: ./gradlew test
 
   lint:

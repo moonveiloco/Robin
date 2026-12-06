@@ -16,6 +16,9 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        // Mirror of Maven Central hosted on Google infrastructure: Sonatype
+        // rate-limits CI runners (HTTP 429), the mirror does not.
+        maven("https://maven-central.storage-download.googleapis.com/maven2")
         mavenCentral()
     }
 }
