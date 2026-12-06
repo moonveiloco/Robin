@@ -106,7 +106,7 @@ DoD: repo pulito, pipeline CI attiva.
 > script di root), `detekt`, `test`. Nessun remote git: il workflow CI è pronto ma inattivo,
 > il gate è la verifica locale.
 
-### Fase 1 — Protocollo & schema `[ ]`
+### Fase 1 — Protocollo & schema `[x]`
 Implement:
 - `core/model/Protocol.kt`: `PROTOCOL_VERSION="2.0"`, `SCHEMA_VERSION="2.0"` (single source, D6).
 - Entità Room (in `core/data`) per le 9 tabelle (§5.0.x **+ colonne sync §5.1**; `version_vector` su
@@ -121,6 +121,14 @@ Test:
 - Sanity check colonne/enum vs §5.0.
 
 DoD: schema Room completo e revisionabile via export JSON.
+
+> **Fatto** (commit feat/phase-1). `Protocol.kt` + 4 enum + `VersionVector` (pure JVM) in
+> `core/model`; 9 entità Room in `core/data` con colonne sync §5.1 — 3 eccezioni documentate
+> (xref usa `assigned_by`, audit_log `origin_device`, nudge_feedback `updated_by`) — PK
+> composta sull'xref, FK spec-faithful, default §5.0 esportati; `schemas/…/1.json` committato.
+> Room Gradle plugin (`room { schemaDirectory }`) con AGP 9.5: ok. Gate: 8 test schema-sanity
+> su `1.json` + 5 test model (property round-trip) verdi; `assembleDebug`/`test`/`ktlintCheck`/
+> `detekt` puliti. DAO e SQLCipher: Fase 3.
 
 ### Fase 2 — Core puro: semantica sync `[ ]`
 Implement (`core/sync`, ZERO dipendenze Android):
