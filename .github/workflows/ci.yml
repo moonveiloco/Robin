@@ -63,5 +63,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+      # Hosted runners expose KVM but not to the runner user by default.
+      - name: Grant KVM access for hardware-accelerated emulation
+        run: sudo chmod 666 /dev/kvm || sudo usermod -aG kvm $USER
       # Gradle Managed Device (API 30 ATD): provisions and boots its own emulator.
       - run: ./gradlew :core:data:api30DebugAndroidTest
