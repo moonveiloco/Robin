@@ -1,2 +1,7 @@
 build:
   maxIssues: 0
+
+# Jetpack Compose conventions: composable functions are PascalCase by design.
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']

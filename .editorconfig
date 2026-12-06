@@ -9,3 +9,6 @@ insert_final_newline = true
 indent_style = space
 indent_size = 4
 max_line_length = 140
+# Jetpack Compose uses PascalCase for composable functions; detekt's
+# FunctionNaming (ignoreAnnotated: Composable) governs the convention.
+ktlint_standard_function-naming = disabled

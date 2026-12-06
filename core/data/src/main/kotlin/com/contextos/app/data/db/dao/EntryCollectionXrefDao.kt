@@ -35,6 +35,12 @@ interface EntryCollectionXrefDao {
     @Query("SELECT * FROM entry_collection_xref WHERE entry_id = :entryId")
     suspend fun rowsForEntry(entryId: String): List<EntryCollectionXrefEntity>
 
+    @Query("SELECT * FROM entry_collection_xref WHERE entry_id = :entryId")
+    fun observeForEntry(entryId: String): Flow<List<EntryCollectionXrefEntity>>
+
+    @Query("SELECT * FROM entry_collection_xref WHERE collection_id = :collectionId")
+    fun observeForCollection(collectionId: String): Flow<List<EntryCollectionXrefEntity>>
+
     @Query("SELECT * FROM entry_collection_xref")
     fun observeAll(): Flow<List<EntryCollectionXrefEntity>>
 
