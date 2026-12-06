@@ -192,7 +192,7 @@ DoD: property suite verde; nessun import `android.*` nel modulo.
 > nessun import `android.*`; `assembleDebug`/`test`/`ktlintCheck`/`detekt` puliti.
 > Non wired a I/O: pronti per Fase 3 e Gruppo B/C.
 
-### Fase 3 — Data layer `[ ]`
+### Fase 3 — Data layer `[x]`
 Implement:
 - `core/data`: `ContextDatabase` (Room) + DAO per le 9 tabelle.
 - SQLCipher: `SupportOpenHelperFactory` + passphrase da Keystore; escape hatch
@@ -208,6 +208,20 @@ Test:
 - Instrumented (API 30+): open SQLCipher, CRUD, migrazione.
 
 DoD: dati persistenti cifrati; invarianti coperti da test.
+
+> **Fatto** (commit feat/phase-3). 9 DAO su `ContextDatabase`; `DatabaseKeyProvider`
+> (passphrase 32B random, wrappata AES/GCM da Keystore con StrongBox se presente — il
+> gate biometrico/PIN di §10.3 è rimandato a Settings/onboarding, il core crypto è già
+> swappabile); `DatabaseFactory` SQLCipher con escape hatch `robin.debug.insecure_no_encryption`
+> (Settings.Global, solo debug, warning forte). Repository Entry/Note/Collection/Settings+Audit:
+> `vc_bump` atomico in transazione SOLO su campi phone-owned/shared (§5.4), row `MODIFIED`,
+> xref = upsert+tombstone (mai DELETE; il CASCADE della spec pulisce le righe quando la
+> collezione viene eliminata, §10.7 — le entry restano "Uncategorized"), CAS su
+> `inference_state` senza bump (desktop-owned, §5.5). `app_settings` → `SettingsKeys` §5.0.8.
+> Migrazioni: schema export + `MigrationTestHelper` (Robolectric, scaffold v1). Test: 23 unit
+> (Robolectric su JUnit4+vintage, in-memory) + 3 instrumented via **Gradle Managed Device
+> `api30` ATD** (SQLCipher open/CRUD/reopen, passphrase sbagliata rifiutata, Keystore stabile);
+> CI con nuovo job `instrumented`. `assembleDebug`/`test`/`ktlintCheck`/`detekt` puliti.
 
 ### Fase 4 — App shell & UI journal `[ ]`
 Implement:
