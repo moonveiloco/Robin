@@ -223,7 +223,7 @@ DoD: dati persistenti cifrati; invarianti coperti da test.
 > `api30` ATD** (SQLCipher open/CRUD/reopen, passphrase sbagliata rifiutata, Keystore stabile);
 > CI con nuovo job `instrumented`. `assembleDebug`/`test`/`ktlintCheck`/`detekt` puliti.
 
-### Fase 4 — App shell & UI journal `[ ]`
+### Fase 4 — App shell & UI journal `[x]`
 Implement:
 - Single-activity Compose: navigazione Journal / Collections / Notes / Settings / Audit.
 - `JournalScreen` (§7.1): lista newest-first, thumbnail, filtri All/Notes/Errors, → detail.
@@ -254,6 +254,22 @@ Test:
   toggle OFF → nessuna riga scritta su file.
 
 DoD: l'app è un giornale completo e usabile ancora prima della cattura (dati inseriti a mano).
+
+> **Fatto** (commit feat/phase-4). Single-activity Compose + Navigation (Journal/Collections/
+> Notes/Settings/Audit/DevLogs, bottom bar sulle 4 top-level); `JournalScreen` newest-first con
+> filtri All/Notes/Errors e thumbnail (Coil 3), FAB "Nuova voce" (solo testo — il giornale è
+> usabile prima della cattura); `EntryDetail`: screenshot zoomabile (pinch+pan), testo
+> editabile, chips collezione (assign/tombstone), "Promuovi a nota", sezione AI nascosta (D2);
+> `CollectionsScreen` + detail (rinomina, delete §10.7); `NotesScreen` (crea/modifica);
+> `SettingsScreen` (guest mode, storage privato, Analyze dormiente, [RESERVED], sezione
+> Sviluppatore); `AuditLogScreen`; **Developer Logs**: `diagnostics/` classi pure (Redactor con
+> redazione centrale + troncamento, RingBuffer, RotatingFileSink max 64KB×3, Logger OFF di
+> default), viewer ultime N righe, export via SAF (`CreateDocument`); toggle su
+> `app_settings.developer_logs_enabled`. Koin 4 wiring (db/repos/viewmodules; test module
+> in-memory). VM con SavedStateHandle per le rotte con argomento. Test: 18 app (Logger unit JVM
+> + VM Robolectric + Compose UI test Robolectric con dati seed) — 59 test totali nel repo;
+> `assembleDebug`/`test`/`ktlintCheck`/`detekt` verdi (detekt config: FunctionNaming
+> ignoreAnnotated Composable; ktlint function-naming off — convenzione Compose governata da detekt).
 
 ### Fase 5 — Capture pipeline + overlay `[ ]`
 Implement:

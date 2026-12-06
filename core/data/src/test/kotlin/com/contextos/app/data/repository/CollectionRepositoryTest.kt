@@ -113,7 +113,7 @@ class CollectionRepositoryTest {
             collections.delete(collection.id)
 
             collections.getById(collection.id) shouldBe null
-            collections.count() shouldBe 0
+            db.collectionDao().count() shouldBe 0
             entries.count() shouldBe 2
             entries.getById(entry1.id)!!.filedBy shouldBe FiledBy.USER
             // §5.0.3 CASCADE: with the collection row gone the tombstoned xref rows

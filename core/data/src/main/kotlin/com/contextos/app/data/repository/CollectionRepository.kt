@@ -81,7 +81,11 @@ class CollectionRepository(
 
     suspend fun getById(id: String): CollectionEntity? = dao.getById(id)
 
-    suspend fun count(): Int = dao.count()
+    /** Membership rows of one entry, for the detail screen chips. */
+    fun membershipsFor(entryId: String) = xrefDao.observeForEntry(entryId)
+
+    /** Membership rows of one collection, for the detail screen. */
+    fun membershipsForCollection(collectionId: String) = xrefDao.observeForCollection(collectionId)
 
     private fun membership(
         entryId: String,
