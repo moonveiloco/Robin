@@ -168,7 +168,7 @@ DoD: schema Room completo e revisionabile via export JSON.
 > su `1.json` + 5 test model (property round-trip) verdi; `assembleDebug`/`test`/`ktlintCheck`/
 > `detekt` puliti. DAO e SQLCipher: Fase 3.
 
-### Fase 2 — Core puro: semantica sync `[ ]`
+### Fase 2 — Core puro: semantica sync `[x]`
 Implement (`core/sync`, ZERO dipendenze Android):
 - `VectorClock.kt`: compare (dominanza/concorrenza), merge, bump (§5.4).
 - `OrSet.kt`: membership attiva = almeno una riga non tombstoned; remove = tombstone;
@@ -182,6 +182,15 @@ Test (kotest property — **gate permanente su ogni PR**):
 - Merge: determinismo con tie-break; i campi owned non vengono toccati dal merge.
 
 DoD: property suite verde; nessun import `android.*` nel modulo.
+
+> **Fatto** (commit feat/phase-2). `core/sync` pure JVM: `VectorClock` (compare/merge/bump
+> saturante), `OrSet` su `Membership` (attiva-iff, union con same-tag remove-wins e
+> add-wins concorrenti, edge case §5.0.3 documentati), `Merge` field-level role-typed
+> (`EntryFields`/`NoteFields` con ownership map §5.4 in KDoc, tie-break MAIN_DEVICE,
+> flag `conflict` per l'audit). Gate: 13 property test kotest (ordine parziale, bump
+> monotono, OR-Set commutativo/idempotente/convergente, owned intatti, determinismo);
+> nessun import `android.*`; `assembleDebug`/`test`/`ktlintCheck`/`detekt` puliti.
+> Non wired a I/O: pronti per Fase 3 e Gruppo B/C.
 
 ### Fase 3 — Data layer `[ ]`
 Implement:
