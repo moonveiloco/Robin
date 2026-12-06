@@ -1,7 +1,6 @@
 package com.contextos.app.di
 
 import android.content.Context
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.contextos.app.ui.collections.CollectionsViewModel
 import com.contextos.app.ui.journal.JournalViewModel
@@ -27,7 +26,6 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [30], application = android.app.Application::class)
 class KoinGraphTest {
-
     @Test
     fun productionGraphResolvesEveryStandaloneViewModel() {
         val context = ApplicationProvider.getApplicationContext<Context>()
