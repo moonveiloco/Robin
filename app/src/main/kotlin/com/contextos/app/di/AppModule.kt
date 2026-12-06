@@ -25,6 +25,7 @@ val databaseModule =
 
 val repositoryModule =
     module {
+        single { AppPaths(androidContext().filesDir) }
         single { EntryRepository(get()) }
         single { NoteRepository(get()) }
         single { CollectionRepository(get()) }
